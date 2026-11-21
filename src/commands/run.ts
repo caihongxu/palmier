@@ -347,7 +347,8 @@ async function runEventTriggeredMode(
       };
 
       const result = await invokeAgentUntilDone(ctx, perEventTask);
-      lastOutcome = result.outcome;
+      // A later success must not hide an earlier failure, or the user never gets the failure push.
+      if (lastOutcome !== "failed") lastOutcome = result.outcome;
     }
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
