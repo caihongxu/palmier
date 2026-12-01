@@ -21,6 +21,7 @@ function readFile(): ClientEntry[] {
   }
 }
 
+
 function writeFile(clients: ClientEntry[]): void {
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
   fs.writeFileSync(CLIENTS_FILE, JSON.stringify(clients, null, 2), "utf-8");
