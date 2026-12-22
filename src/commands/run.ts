@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { spawnCommand } from "../spawn-command.js";
-import { repairBrowserProfiles } from "../browser-profile.js";
+import { prepareBrowserProfile } from "../browser-profile.js";
 import { loadConfig } from "../config.js";
 import { parseTaskFile, taskDisplayName, getTaskDir, writeTaskStatus, readTaskStatus, appendHistory, createRunDir, claimPendingRun, appendRunMessage, getRunDir, beginStreamingMessage, StreamingMessageWriter, formatAgentModelComment, takeUserReply } from "../task.js";
 import { getAgent } from "../agents/agent.js";
@@ -99,16 +99,17 @@ async function invokeAgent(
     }
   }
 
+  // The prompt names the profile directory, so settle that first.
+  const browserEnv = await prepareBrowserProfile(ctx.config.projectRoot);
   const { args, stdin, env: agentEnv, files } = ctx.agent.getTaskRunCommandLine(invokeTask, followupPrompt);
   const command = ctx.agent.command;
   const runDir = getRunDir(ctx.taskDir, ctx.runId);
   if (files) {
     for (const f of files) fs.writeFileSync(path.join(runDir, f.path), f.content, "utf-8");
   }
-  repairBrowserProfiles(runDir);
   const result = await spawnCommand(command, args, {
     cwd: runDir,
-    env: { ...ctx.guiEnv, ...agentEnv, PALMIER_RUN_DIR: runDir, PALMIER_HTTP_PORT: String(ctx.config.httpPort ?? 7256) },
+    env: { ...ctx.guiEnv, ...browserEnv, ...agentEnv, PALMIER_RUN_DIR: runDir, PALMIER_HTTP_PORT: String(ctx.config.httpPort ?? 7256) },
     echoStdout: true,
     resolveOnFailure: true,
     stdin,

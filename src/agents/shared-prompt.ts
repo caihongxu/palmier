@@ -3,6 +3,7 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { loadConfig } from "../config.js";
 import { generateEndpointDocs } from "../agent-tools.js";
+import { currentProfileDir, SECOND_PROFILE_DIR } from "../browser-profile.js";
 import type { ParsedTask } from "../types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,17 +15,20 @@ const AGENT_INSTRUCTIONS_TEMPLATE = fs.readFileSync(
 
 export function renderAgentInstructions(values: {
   endpointDocs: string;
+  profileDir: string;
   userPrompt?: string;
   taskDescription: string;
 }): string {
   const slots: Record<string, string> = {
     ENDPOINT_DOCS: values.endpointDocs,
+    PROFILE_DIR: values.profileDir,
+    SECOND_PROFILE_DIR,
     USER_PROMPT: values.userPrompt ? `## Standing Instructions From the User\n\n${values.userPrompt}\n\n` : "",
     TASK_DESCRIPTION: values.taskDescription,
   };
   // A single pass with a replacer, so user text is never rescanned for slots or read as `$&` patterns.
   return AGENT_INSTRUCTIONS_TEMPLATE.replace(
-    /\{\{(ENDPOINT_DOCS|USER_PROMPT|TASK_DESCRIPTION)\}\}/g,
+    /\{\{(ENDPOINT_DOCS|PROFILE_DIR|SECOND_PROFILE_DIR|USER_PROMPT|TASK_DESCRIPTION)\}\}/g,
     (_, slot: string) => slots[slot],
   );
 }
@@ -33,6 +37,7 @@ export function getAgentInstructions(task: ParsedTask): string {
   const config = loadConfig();
   return renderAgentInstructions({
     endpointDocs: generateEndpointDocs(config.httpPort ?? 7256, task.frontmatter.id),
+    profileDir: currentProfileDir(config.projectRoot),
     userPrompt: config.userPrompt,
     taskDescription: task.frontmatter.user_prompt,
   });

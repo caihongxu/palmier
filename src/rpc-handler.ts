@@ -6,7 +6,7 @@ import { listTasks, parseTaskFile, taskDisplayName, writeTaskFile, getTaskDir, r
 import { resolvePending, getPending, listPending } from "./pending-requests.js";
 import { getPlatform } from "./platform/index.js";
 import { onChildDone, resolveCommand, spawnCommand } from "./spawn-command.js";
-import { repairBrowserProfiles } from "./browser-profile.js";
+import { prepareBrowserProfile } from "./browser-profile.js";
 import crossSpawn from "cross-spawn";
 import { getAgent, getPromptCommandLine, getNpmInstalledVersion } from "./agents/agent.js";
 import { getResumePrompt } from "./agents/shared-prompt.js";
@@ -535,11 +535,11 @@ export function createRpcHandler(config: HostConfig) {
         }
 
         const resolved = resolveCommand(cmd, cmdArgs);
-        repairBrowserProfiles(followupRunDir);
+        const browserEnv = await prepareBrowserProfile(config.projectRoot);
         const child = crossSpawn(resolved.command, resolved.args, {
           cwd: followupRunDir,
           stdio: [stdin != null ? "pipe" : "ignore", "pipe", "pipe"],
-          env: { ...process.env, ...getPlatform().getGuiEnv(), ...followupAgentEnv },
+          env: { ...process.env, ...getPlatform().getGuiEnv(), ...browserEnv, ...followupAgentEnv },
           windowsHide: true,
         });
         if (stdin != null) child.stdin!.end(stdin);

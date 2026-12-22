@@ -57,6 +57,7 @@ const mockResources: ResourceDefinition[] = [
 
 function buildInstructions(taskId: string, userPrompt?: string, taskDescription = "Test task prompt"): string {
   return renderAgentInstructions({
+    profileDir: "/profile",
     endpointDocs: generateEndpointDocs(7256, taskId, mockTools, mockResources),
     userPrompt,
     taskDescription,

@@ -19,6 +19,7 @@ import { addSmsMessage } from "../sms-store.js";
 import { dispatchTrigger } from "../trigger-dispatch.js";
 import { startEnabledCommandRunners } from "../command-runners.js";
 import { currentVersion } from "../update-checker.js";
+import { prepareBrowserProfile } from "../browser-profile.js";
 
 const POLL_INTERVAL_MS = 30_000;
 const DAEMON_PID_FILE = path.join(CONFIG_DIR, "daemon.pid");
@@ -219,6 +220,9 @@ export async function serveCommand(): Promise<void> {
   connectWithRetry();
 
   await checkStaleTasks(config);
+
+  // Copying an existing profile can take a while, so do it before a task needs it.
+  await prepareBrowserProfile(config.projectRoot);
 
   // Reinstall scheduler entries for all tasks (recovery after init/reinstall)
   const platform = getPlatform();
