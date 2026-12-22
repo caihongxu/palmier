@@ -33,6 +33,8 @@ If the possible answers are known in advance, list them in your question. For pa
 
 Whenever the task needs a browser, launch Chrome with `playwright-cli open --browser=chrome --headed --persistent <url>` (the persistent profile keeps logins across runs). Do not use any other browser, tool, automation library, or launch method.
 
+Always use the default session, even when Chrome fails to open: a new session name, a `--profile`, or a `.playwright` directory in your working directory starts an empty profile without the user's logins. If you need other launch options, pass a config file with `--config=<file>`. It replaces the one in `$PLAYWRIGHT_MCP_CONFIG`, so if that is set, start from a copy of that file. The one exception is when `playwright-cli list` shows that another task already has the default session open. Opening it again would close that task's browser, so add `-s=second` to all your commands instead.
+
 When the task has succeeded or failed, close any browser you opened with the Playwright CLI `close` command (pass the same `-s=<session>` if you used one) before printing the completion marker. Do not close it when you are stopping to ask the user for input.
 
 ## HTTP Endpoints

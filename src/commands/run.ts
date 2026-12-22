@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { spawnCommand } from "../spawn-command.js";
+import { repairBrowserProfiles } from "../browser-profile.js";
 import { loadConfig } from "../config.js";
 import { parseTaskFile, taskDisplayName, getTaskDir, writeTaskStatus, readTaskStatus, appendHistory, createRunDir, claimPendingRun, appendRunMessage, getRunDir, beginStreamingMessage, StreamingMessageWriter, formatAgentModelComment, takeUserReply } from "../task.js";
 import { getAgent } from "../agents/agent.js";
@@ -104,6 +105,7 @@ async function invokeAgent(
   if (files) {
     for (const f of files) fs.writeFileSync(path.join(runDir, f.path), f.content, "utf-8");
   }
+  repairBrowserProfiles(runDir);
   const result = await spawnCommand(command, args, {
     cwd: runDir,
     env: { ...ctx.guiEnv, ...agentEnv, PALMIER_RUN_DIR: runDir, PALMIER_HTTP_PORT: String(ctx.config.httpPort ?? 7256) },

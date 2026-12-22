@@ -1,17 +1,19 @@
 import * as fs from "fs";
 import * as path from "path";
 import { homedir } from "os";
-import { execSync, exec } from "child_process";
+import { execSync, execFileSync, exec } from "child_process";
 import { promisify } from "util";
 import type { PlatformService } from "./platform.js";
 import type { HostConfig, ParsedTask } from "../types.js";
-import { loadConfig } from "../config.js";
+import { CONFIG_DIR, loadConfig } from "../config.js";
 import { getTaskDir, readTaskStatus } from "../task.js";
 
 const execAsync = promisify(exec);
 
 const UNIT_DIR = path.join(homedir(), ".config", "systemd", "user");
 const PATH_FILE = path.join(homedir(), ".config", "palmier", "user-path");
+const GUI_DISPLAY = ":0";
+const X_SOCKET = "/tmp/.X11-unix/X0";
 
 function getTimerName(taskId: string): string {
   return `palmier-task-${taskId}.timer`;
@@ -59,6 +61,37 @@ function daemonReload(): void {
     const e = err as { stderr?: string };
     console.error(`daemon-reload failed: ${e.stderr || err}`);
   }
+}
+
+/** The daemon can predate the desktop login, so only the user manager knows the current X11 cookie file. */
+function readXAuthority(): string | undefined {
+  try {
+    const out = execFileSync("systemctl", ["--user", "show-environment"], { encoding: "utf-8", stdio: "pipe" });
+    return out.match(/^XAUTHORITY=(\/.+)$/m)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Chrome picks Wayland even without WAYLAND_DISPLAY and can hang there when launched
+ * from the daemon. An env-supplied config avoids a `.playwright` directory, which
+ * would change the playwright-cli workspace and so the browser profile.
+ */
+export function playwrightConfigEnv(configDir: string, xSocket: string): Record<string, string> {
+  if (process.env.PLAYWRIGHT_MCP_CONFIG || !fs.existsSync(xSocket)) return {};
+  const configPath = path.join(configDir, "playwright-cli.json");
+  const content = JSON.stringify({ browser: { launchOptions: { args: ["--ozone-platform=x11", "--window-size=1280,900"] } } }, null, 2) + "\n";
+  try {
+    if (!fs.existsSync(configPath) || fs.readFileSync(configPath, "utf-8") !== content) {
+      fs.mkdirSync(configDir, { recursive: true });
+      fs.writeFileSync(configPath, content, "utf-8");
+    }
+  } catch (err) {
+    console.error(`Failed to write ${configPath}: ${err}`);
+    return {};
+  }
+  return { PLAYWRIGHT_MCP_CONFIG: configPath };
 }
 
 export class LinuxPlatform implements PlatformService {
@@ -291,10 +324,13 @@ WantedBy=timers.target
     const runtimeDir =
       process.env.XDG_RUNTIME_DIR ||
       (uid !== undefined ? `/run/user/${uid}` : "");
+    const xauthority = readXAuthority();
 
     return {
-      DISPLAY: ":0",
+      DISPLAY: GUI_DISPLAY,
       ...(runtimeDir ? { XDG_RUNTIME_DIR: runtimeDir } : {}),
+      ...(xauthority ? { XAUTHORITY: xauthority } : {}),
+      ...playwrightConfigEnv(CONFIG_DIR, X_SOCKET),
     };
   }
 }
