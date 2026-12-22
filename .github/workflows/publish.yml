@@ -32,5 +32,6 @@ jobs:
         run: npm run build
         env:
           PALMIER_PWA_DIST: palmier-server/pwa/dist
-      # npm authenticates through its trusted publisher settings, which name this file.
-      - run: npm publish --access public
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
