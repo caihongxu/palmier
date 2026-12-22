@@ -23,6 +23,9 @@ import { currentVersion } from "../update-checker.js";
 const POLL_INTERVAL_MS = 30_000;
 const DAEMON_PID_FILE = path.join(CONFIG_DIR, "daemon.pid");
 
+// Removal blocks on a scheduler subprocess, so repeating it every poll would stall the daemon.
+const cleanedOneOffs = new Set<string>();
+
 /**
  * Reconcile tasks stuck in "started" whose process is no longer alive, and
  * clean up OS scheduler units for one-off tasks that have already terminated.
@@ -76,8 +79,11 @@ async function checkStaleTasks(
       });
     }
 
-    if (task.frontmatter.one_off && status.running_state !== "started" && !isWaitingRun) {
-      try { platform.removeTaskTimer(taskId); } catch { /* best-effort */ }
+    if (task.frontmatter.one_off && status.running_state !== "started" && !isWaitingRun && !cleanedOneOffs.has(taskId)) {
+      try {
+        platform.removeTaskTimer(taskId);
+        cleanedOneOffs.add(taskId);
+      } catch { /* best-effort */ }
     }
 
     // Reconcile orphaned follow-ups: if a run has a persisted follow-up PID

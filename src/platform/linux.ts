@@ -238,13 +238,17 @@ WantedBy=timers.target
     const timerPath = path.join(UNIT_DIR, timerName);
     const servicePath = path.join(UNIT_DIR, serviceName);
 
-    if (fs.existsSync(timerPath)) {
+    const hasTimer = fs.existsSync(timerPath);
+    const hasService = fs.existsSync(servicePath);
+    if (!hasTimer && !hasService) return;
+
+    if (hasTimer) {
       try { execSync(`systemctl --user stop ${timerName}`, { encoding: "utf-8" }); } catch { /* timer might not be running */ }
       try { execSync(`systemctl --user disable ${timerName}`, { encoding: "utf-8" }); } catch { /* timer might not be enabled */ }
       fs.unlinkSync(timerPath);
     }
 
-    if (fs.existsSync(servicePath)) fs.unlinkSync(servicePath);
+    if (hasService) fs.unlinkSync(servicePath);
     daemonReload();
   }
 
