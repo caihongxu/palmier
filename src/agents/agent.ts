@@ -6,6 +6,7 @@ import { codexAgent } from "./codex.js";
 import { droidAgent } from "./droid.js";
 import { openClawAgent } from "./openclaw.js";
 import { copilotAgent } from "./copilot.js";
+import { doubaoAgent } from "./doubao.js";
 import { qwenAgent } from "./qwen.js";
 import { kimiAgent } from "./kimi.js";
 import { gooseAgent } from "./goose.js";
@@ -107,6 +108,7 @@ const agentRegistry: Record<string, AgentTool> = {
   copilot: copilotAgent,
   kimi: kimiAgent,
   qoder: qoderAgent,
+  doubao: doubaoAgent,
   qwen: qwenAgent,
   droid: droidAgent,
   goose: gooseAgent,
