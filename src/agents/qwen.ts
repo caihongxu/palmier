@@ -7,7 +7,6 @@ export const qwenAgent: AgentTool = {
   command: "qwen",
   promptArgs: ["-p"],
   probeArg: "--version",
-  authArgs: ["auth", "qwen-oauth"],
   npmPackage: "@qwen-code/qwen-code",
 
   getTaskRunCommandLine(task: ParsedTask, followupPrompt?: string): CommandLine {
