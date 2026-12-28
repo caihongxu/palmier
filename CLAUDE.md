@@ -18,6 +18,10 @@ $v = npm version patch --no-git-tag-version; if ($?) { git commit -m "chore: bum
 
 `npm version` prints the new version with a `v` prefix (e.g. `v1.1.20`), matching existing tags. Each step runs only if the previous one succeeded, so a failed push never publishes a release; publishing the GitHub release triggers the npm publish workflow.
 
+## Deploying palmier-server
+
+Pushing to `main` in the `palmier-server` repo (the PWA and web server) automatically deploys it to production at https://app.palmier.me via its `deploy.yml` GitHub Actions workflow. No manual deploy step is needed.
+
 ## Code comments
 
 Default: write no comments. Well-named identifiers already explain WHAT.
