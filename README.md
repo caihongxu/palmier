@@ -133,9 +133,11 @@ iOS app coming soon.
 
 **Local mode** — all traffic stays on `127.0.0.1`. No data leaves your machine. The web UI, `/pair`, and `/events` reject any non-loopback caller; only `/rpc/<method>` (bearer-auth) and `/health` are reachable from the LAN.
 
+Loopback callers don't need a token, so to keep other websites open in your browser from reaching the daemon, tokenless requests are accepted only when `Host` is `localhost`, `127.0.0.1`, or `[::1]` and `Origin`, if sent, is that same origin. Everything except `/health` returns 403 otherwise. A reverse proxy in front of the loopback port must therefore send a local `Host` (and matching `Origin`), or a client token.
+
 **Server mode** — communication between your device and host is relayed through the Palmier cloud server over TLS-encrypted NATS connections. The server acts as a passthrough relay only — it does not store, log, or inspect any user data, task content, or agent output. The only data the server persists is a host registration ID used for message routing and push subscription tokens for delivering notifications. See the [Privacy Policy](https://www.palmier.me/privacy) for full details.
 
-**Auto-LAN** — direct LAN HTTP requests use the same client token (Bearer auth) generated during pairing. The host validates every `/rpc/*` call regardless of source.
+**Auto-LAN** — direct LAN HTTP requests use the same client token (Bearer auth) generated during pairing. The host requires a valid token on every `/rpc/*` call that doesn't come from loopback.
 
 In all modes, client tokens are generated and validated entirely on your host. The Palmier server never sees or stores them.
 

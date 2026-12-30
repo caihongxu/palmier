@@ -138,6 +138,14 @@ export async function startHttpTransport(
     return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
   }
 
+  // Any website open in a local browser also connects from loopback, so the address alone proves nothing.
+  function isFromLocalClient(req: http.IncomingMessage): boolean {
+    const host = (req.headers.host ?? "").toLowerCase();
+    const origin = req.headers.origin;
+    return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)
+      && (origin === undefined || origin === `http://${host}`);
+  }
+
   async function publishEvent(taskId: string, payload: Record<string, unknown>): Promise<void> {
     const subject = `host-event.${config.hostId}.${taskId}`;
     getNc()?.publish(subject, JSON.stringify(payload));
@@ -161,6 +169,11 @@ export async function startHttpTransport(
         "Access-Control-Allow-Origin": "*",
       });
       res.end(JSON.stringify({ ok: true, hostId: config.hostId }));
+      return;
+    }
+
+    if (isLocalhost(req) && !checkAuth(req) && !isFromLocalClient(req)) {
+      sendJson(res, 403, { error: "Forbidden" });
       return;
     }
 
